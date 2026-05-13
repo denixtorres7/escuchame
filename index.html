@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Escúchame — Libro sensorial de puntitos</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #f8f8f6;
+      font-family: Arial, Helvetica, sans-serif;
+      touch-action: none;
+      user-select: none;
+    }
+    #libro {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #f8f8f6;
+      transition: background 1.4s ease;
+    }
+    #capaPuntos {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+    .punto {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transform: translate(-50%, -50%);
+      box-shadow:
+        0 0 6px rgba(255,255,255,0.8),
+        0 0 12px rgba(180,220,255,0.5),
+        0 0 24px rgba(255,255,255,0.25);
+      will-change: left, top, transform, opacity, background;
+    }
+    .punto.activo {
+      box-shadow:
+        inset -3px -3px 6px rgba(255,255,255,0.95),
+        inset 3px 3px 7px rgba(0,0,0,0.09),
+        0 0 18px rgba(255,255,255,0.9),
+        5px 7px 15px rgba(0,0,0,0.16);
+    }
+    #mensaje {
+      display: none;
+    }
+    #palabraTexto {
+      position: absolute;
+      left: 50%;
+      bottom: max(58px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 20;
+      color: rgba(80,80,80,0.9);
+      font-size: clamp(16px, 3vw, 22px);
+      letter-spacing: 0.12em;
+      opacity: 0;
+      transition: opacity 1s ease, color 1s ease;
+      text-align: center;
+      pointer-events: none;
+    }
+    #palabraTexto.visible { opacity: 1; }
+    #contador {
+      position: absolute;
+      right: 18px;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 22;
+      color: rgba(120,120,120,0.8);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      transition: color 1s ease;
+    }
+    #panelInicio {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      overflow: hidden;
+      background: #f8f8f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+    #texturaPortada {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .nieve {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.98);
+      box-shadow:
+        inset -2px -2px 4px rgba(255,255,255,0.96),
+        inset 2px 2px 6px rgba(0,0,0,0.07),
+        2px 4px 10px rgba(0,0,0,0.10);
+      animation: caer linear infinite;
+      will-change: transform;
+    }
+    @keyframes caer {
+      from {
+        transform: translateY(-10vh) translateX(0px);
+      }
+      to {
+        transform: translateY(110vh) translateX(40px);
+      }
+    }
+    .contenidoPortada {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .tituloPortada {
+      display: none;
+    }
+    #braillePortada {
+      font-size: clamp(38px, 8vw, 100px);
+      letter-spacing: clamp(3px, 1vw, 10px);
+      color: #fff;
+      text-shadow:
+        -2px -2px 4px rgba(255,255,255,0.95),
+        3px 3px 8px rgba(0,0,0,0.16);
+      opacity: 0;
+      transform: translateY(18px) scale(0.96);
+      transition: opacity 1.3s ease, transform 1.3s ease;
+    }
+    #braillePortada.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    #palabraPortada {
+      display: none;
+    }
+    #palabraPortada.visible { opacity: 1; }
+    #btnIniciar {
+      margin-top: 28px;
+      border: 1px solid rgba(0,0,0,0.08);
+      background: rgba(255,255,255,0.45);
+      color: #555;
+      font-size: 17px;
+      border-radius: 999px;
+      padding: 13px 22px;
+      cursor: pointer;
+      box-shadow: 4px 6px 16px rgba(0,0,0,0.08), inset -2px -2px 5px rgba(255,255,255,0.95), inset 2px 2px 5px rgba(0,0,0,0.05);
+    }
+    #pistaSopla {
+      position: fixed;
+      left: 50%;
+      bottom: max(84px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 4;
+      color: #666;
+      font-size: clamp(16px, 3.2vw, 24px);
+      letter-spacing: 0.18em;
+      opacity: 0.72;
+      animation: pulsoPista 1.8s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    @keyframes pulsoPista {
+      from { opacity: 0.35; transform: translateX(-50%) scale(0.98); }
+      to { opacity: 0.88; transform: translateX(-50%) scale(1.02); }
+    }
+    .firmaPortada {
+      position: fixed;
+      left: 50%;
+      bottom: max(28px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      color: #555;
+      font-size: clamp(14px, 3vw, 18px);
+      letter-spacing: 0.05em;
+      width: 90vw;
+    }
+    #ayudaPortada {
+      margin-top: 14px;
+      max-width: 560px;
+      color: #777;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <main id="libro">
+    <div id="capaPuntos"></div>
+    <div id="mensaje"></div>
+    <div id="palabraTexto"></div>
+    <div id="contador"></div>
+
+    <section id="panelInicio">
+      <div id="texturaPortada"></div>
+      <div id="lluviaPortada"></div>
+      <div class="contenidoPortada">
+        <h1 class="tituloPortada">Escúchame</h1>
+        <div id="braillePortada" aria-label="escúchame en braille">⠑⠎⠉⠥⠉⠓⠁⠍⠑</div>
+        <div id="palabraPortada">escúchame</div>
+        <button id="btnIniciar">Entrar</button>
+        <div id="pistaSopla">sopla</div>
+      </div>
+      <p class="firmaPortada">Denize Asceneth Torres Ruiz</p>
+    </section>
+  </main>
+
+  <script>
+    const capaPuntos = document.getElementById('capaPuntos');
+    const mensaje = document.getElementById('mensaje');
+    const palabraTexto = document.getElementById('palabraTexto');
+    const contador = document.getElementById('contador');
+    const panelInicio = document.getElementById('panelInicio');
+    const btnIniciar = document.getElementById('btnIniciar');
+    const braillePortada = document.getElementById('braillePortada');
+    const palabraPortada = document.getElementById('palabraPortada');
+    const lluviaPortada = document.getElementById('lluviaPortada');
+
+    let audioContext = null;
+    let analizadorAudio = null;
+    let datosAudio = null;
+    let objetos = [];
+    let paginaActual = 0;
+    let palabraFormada = false;
+    let ultimoCambio = 0;
+    let ultimoSonido = 0;
+    let ultimoSoplo = 0;
+    let microfonoActivo = false;
+    let animando = false;
+    let orientacion = { beta: 0, gamma: 0 };
+    let puntero = { x: innerWidth / 2, y: innerHeight / 2, activo: false, ultimoX: 0, ultimoY: 0, quietoDesde: 0, velocidad: 0 };
+    let progresoCalma = 0;
+    let portadaCalmada = false;
+
+    const paginas = [
+      { palabra: 'dame tiempo', braille: '⠙⠁⠍⠑⠀⠞⠊⠑⠍⠏⠕', modo: 'dameTiempo', mensaje: '' },
+      { palabra: 'pregúntame', braille: '⠏⠗⠑⠛⠥⠝⠞⠁⠍⠑', modo: 'preguntame', mensaje: '' },
+      { palabra: 'caminemos', braille: '⠉⠁⠍⠊⠝⠑⠍⠕⠎', modo: 'caminemos', mensaje: '' },
+      { palabra: 'confía en mí', braille: '⠉⠕⠝⠋⠊⠁⠀⠑⠝⠀⠍⠊', modo: 'confia', mensaje: '' },
+      { palabra: 'acompáñame', braille: '⠁⠉⠕⠍⠏⠁⠝⠁⠍⠑', modo: 'acompaname', mensaje: '' },
+      { palabra: 'espérame', braille: '⠑⠎⠏⠑⠗⠁⠍⠑', modo: 'esperame', mensaje: '' },
+      { palabra: 'acércate', braille: '⠁⠉⠑⠗⠉⠁⠞⠑', modo: 'acercate', mensaje: '' },
+      { palabra: 'solo así', braille: '⠎⠕⠇⠕⠀⠁⠎⠊', modo: 'soloAsi', mensaje: '' },
+      { palabra: 'quiéreme', braille: '⠟⠥⠊⠑⠗⠑⠍⠑', modo: 'quiereme', mensaje: '' },
+      { palabra: 'aunque no me entiendas', braille: '⠁⠥⠝⠟⠥⠑⠀⠝⠕⠀⠍⠑⠀⠑⠝⠞⠊⠑⠝⠙⠁⠎', modo: 'final', mensaje: '' }
+    ];
+
+    const BRAILLE = {
+      'a':[1], 'b':[1,2], 'c':[1,4], 'd':[1,4,5], 'e':[1,5], 'f':[1,2,4], 'g':[1,2,4,5], 'h':[1,2,5], 'i':[2,4], 'j':[2,4,5],
+      'k':[1,3], 'l':[1,2,3], 'm':[1,3,4], 'n':[1,3,4,5], 'ñ':[1,2,4,5,6], 'o':[1,3,5], 'p':[1,2,3,4], 'q':[1,2,3,4,5], 'r':[1,2,3,5], 's':[2,3,4], 't':[2,3,4,5],
+      'u':[1,3,6], 'v':[1,2,3,6], 'w':[2,4,5,6], 'x':[1,3,4,6], 'y':[1,3,4,5,6], 'z':[1,3,5,6], ' ' : []
+    };
+
+    function normalizar(txt) {
+      return txt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function iniciarAudio() {
+      if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === 'suspended') audioContext.resume();
+    }
+
+    function sonido(tipo='suave', frecuencia=360, duracion=0.12) {
+      if (!audioContext) return;
+      const ahora = Date.now();
+      if (ahora - ultimoSonido < 35 && tipo !== 'soplo' && tipo !== 'portada') return;
+      ultimoSonido = ahora;
+      const t = audioContext.currentTime;
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      osc.connect(gain);
+      gain.connect(audioContext.destination);
+      osc.type = tipo === 'ruido' || tipo === 'portada' ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(frecuencia, t);
+      if (tipo === 'caos' || tipo === 'portada') osc.frequency.exponentialRampToValueAtTime(70 + Math.random()*260, t + duracion);
+      gain.gain.setValueAtTime(tipo === 'portada' ? 0.085 : tipo === 'caos' ? 0.055 : 0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + duracion);
+      osc.start(t);
+      osc.stop(t + duracion + 0.02);
+    }
+
+    async function activarMicrofono() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const fuente = audioContext.createMediaStreamSource(stream);
+        analizadorAudio = audioContext.createAnalyser();
+        analizadorAudio.fftSize = 1024;
+        datosAudio = new Uint8Array(analizadorAudio.frequencyBinCount);
+        fuente.connect(analizadorAudio);
+        microfonoActivo = true;
+        detectarSonido();
+      } catch(e) {
+        microfonoActivo = false;
+      }
+    }
+
+    function detectarSonido() {
+      if (!microfonoActivo || !analizadorAudio) return;
+      analizadorAudio.getByteFrequencyData(datosAudio);
+      let volumen = 0;
+      for (const v of datosAudio) volumen += v;
+      volumen /= datosAudio.length;
+      const ahora = Date.now();
+
+      if (panelInicio.style.display !== 'none' && volumen > 24 && ahora - ultimoSoplo > 900) {
+        ultimoSoplo = ahora;
+        calmarPortada();
+      }
+
+      requestAnimationFrame(detectarSonido);
+    }
+
+    function crearLluviaPortada() {
+      for (let i=0; i<190; i++) {
+        const p = document.createElement('div');
+        p.className = 'nieve';
+        const s = 5 + Math.random()*26;
+        p.style.width = `${s}px`;
+        p.style.height = `${s}px`;
+        p.style.left = `${Math.random()*100}%`;
+        p.style.top = `${-Math.random()*120}%`;
+        p.style.opacity = 0.48 + Math.random()*0.52;
+        p.style.animationDuration = `${3.8 + Math.random()*8.5}s`;
+        p.style.animationDelay = `${Math.random()*-10}s`;
+        lluviaPortada.appendChild(p);
+      }
+    }
+
+    function crearPunto(x, y) {
+      const el = document.createElement('div');
+      el.className = 'punto activo';
+      capaPuntos.appendChild(el);
+      const p = { el, x, y, vx:(Math.random()-0.5)*4, vy:(Math.random()-0.5)*4, tx:x, ty:y, delay:Math.random()*0.8, quieto:0 };
+      objetos.push(p);
+      return p;
+    }
+
+    function crearNube(cantidad=70) {
+      capaPuntos.innerHTML = '';
+      objetos = [];
+      for (let i=0; i<cantidad; i++) crearPunto(innerWidth*(0.18+Math.random()*0.64), innerHeight*(0.22+Math.random()*0.52));
+    }
+
+    function actualizarAmbiente() {
+      const t = paginas.length <= 1 ? 0 : paginaActual / (paginas.length - 1);
+      const fondos = ['#f8f8f6','#f3f1ef','#ece8e6','#dfd9df','#cbc4cf','#aea7ba','#7f7890','#4d4d67','#20253a','#040714'];
+      const fondo = fondos[Math.min(fondos.length - 1, paginaActual)] || '#040714';
+      document.body.style.background = fondo;
+      document.getElementById('libro').style.background = fondo;
+      palabraTexto.style.color = t > 0.62 ? 'rgba(255,255,255,0.78)' : 'rgba(70,70,70,0.82)';
+      contador.style.color = t > 0.62 ? 'rgba(255,255,255,0.45)' : 'rgba(90,90,90,0.65)';
+    }
+
+    function puntosBrailleDePalabra(texto) {
+      const limpio = normalizar(texto);
+      const t = paginas.length <= 1 ? 0 : paginaActual / (paginas.length - 1);
+      const cellW = t > 0.75 ? 31 : 38;
+      const cellH = t > 0.75 ? 58 : 68;
+      const dotX = t > 0.75 ? 12 : 15;
+      const dotY = t > 0.75 ? 18 : 21;
+      const gapWord = t > 0.75 ? 16 : 22;
+      let cursor = 0;
+      const puntos = [];
+
+      for (const ch of limpio) {
+        if (ch === ' ') { cursor += gapWord; continue; }
+        const nums = BRAILLE[ch] || [];
+        for (const n of nums) {
+          const col = [1,2,3].includes(n) ? 0 : 1;
+          const row = ((n-1) % 3);
+          puntos.push({ x: cursor + col*dotX, y: row*dotY });
+        }
+        cursor += cellW;
+      }
+
+      const totalW = cursor;
+      const escala = Math.min(1, (innerWidth * (paginaActual >= paginas.length - 1 ? 0.92 : 0.82)) / Math.max(totalW, 1));
+      const offsetX = innerWidth/2 - (totalW*escala)/2;
+      const offsetY = innerHeight/2 - (cellH*escala)/2;
+      return puntos.map(p => ({ x: offsetX + p.x*escala, y: offsetY + p.y*escala }));
+    }
+
+    function formarPalabra() {
+      if (palabraFormada) return;
+      palabraFormada = true;
+      const pag = paginas[paginaActual];
+      const metas = puntosBrailleDePalabra(pag.palabra);
+      const necesarios = Math.max(metas.length, 6);
+      while (objetos.length < necesarios) crearPunto(Math.random()*innerWidth, Math.random()*innerHeight);
+      objetos.forEach((p, i) => {
+        const m = metas[i % metas.length];
+        p.tx = m.x + (i >= metas.length ? (Math.random()-0.5)*6 : 0);
+        p.ty = m.y + (i >= metas.length ? (Math.random()-0.5)*6 : 0);
+        p.vx *= 0.2;
+        p.vy *= 0.2;
+      });
+      palabraTexto.textContent = pag.palabra;
+      palabraTexto.classList.add('visible');
+      sonido('suave', 260, 0.6);
+      setTimeout(siguientePagina, paginaActual === paginas.length - 1 ? 5200 : 2600);
+    }
+
+    function cargarPagina(i) {
+      paginaActual = i;
+      palabraFormada = false;
+      progresoCalma = 0;
+      palabraTexto.classList.remove('visible');
+      palabraTexto.textContent = '';
+      const pag = paginas[paginaActual];
+      mensaje.textContent = pag.mensaje;
+      contador.textContent = `${paginaActual + 1} / ${paginas.length}`;
+      actualizarAmbiente();
+      crearNube(pag.modo === 'final' ? 95 : 64);
+    }
+
+    function siguientePagina() {
+      const ahora = Date.now();
+      if (ahora - ultimoCambio < 900) return;
+      ultimoCambio = ahora;
+      if (paginaActual >= paginas.length - 1) return;
+      cargarPagina(paginaActual + 1);
+    }
+
+    function paginaAnterior() {
+      const ahora = Date.now();
+      if (ahora - ultimoCambio < 900) return;
+      ultimoCambio = ahora;
+      if (paginaActual <= 0) return;
+      cargarPagina(paginaActual - 1);
+    }
+
+    function distancia(a,b,c,d) { return Math.hypot(a-c, b-d); }
+
+    function comportamientoPagina() {
+      const pag = paginas[paginaActual];
+      const modo = pag.modo;
+      const quietoMs = puntero.activo ? Date.now() - puntero.quietoDesde : 0;
+
+      if (modo === 'confia') {
+        progresoCalma += 0.006;
+        if (progresoCalma > 1.2) formarPalabra();
+      }
+
+      if (modo === 'final') {
+        progresoCalma += 0.004;
+        if (progresoCalma > 1.6) formarPalabra();
+      }
+
+      objetos.forEach((p, i) => {
+        if (palabraFormada) {
+          p.vx += (p.tx - p.x) * 0.018;
+          p.vy += (p.ty - p.y) * 0.018;
+        } else if (modo === 'dameTiempo') {
+          const d = distancia(p.x, p.y, puntero.x, puntero.y);
+          if (puntero.activo && puntero.velocidad > 1.3 && d < 210) {
+            p.vx += ((p.x - puntero.x) / Math.max(d,1)) * 2.4;
+            p.vy += ((p.y - puntero.y) / Math.max(d,1)) * 2.4;
+            sonido('caos', 660 + Math.random()*180, 0.08);
+          }
+          if (puntero.activo && quietoMs > 1700) {
+            p.tx = puntero.x + Math.sin(i)*96 + (i%6)*8;
+            p.ty = puntero.y + Math.cos(i)*76;
+            p.vx += (p.tx - p.x) * 0.004;
+            p.vy += (p.ty - p.y) * 0.004;
+            if (quietoMs > 3500) formarPalabra();
+          }
+        } else if (modo === 'preguntame') {
+          if (puntero.activo && puntero.velocidad < 0.6 && quietoMs > 900) {
+            p.tx = puntero.x + Math.sin(i*1.7)*120;
+            p.ty = puntero.y + Math.cos(i*1.1)*88;
+            p.vx += (p.tx - p.x) * 0.005;
+            p.vy += (p.ty - p.y) * 0.005;
+            if (quietoMs > 2900) formarPalabra();
+          } else if (puntero.activo && puntero.velocidad > 1.2) {
+            p.vx += (Math.random()-0.5)*2.5;
+            p.vy += (Math.random()-0.5)*2.5;
+          }
+        } else if (modo === 'caminemos') {
+          if (puntero.activo) {
+            p.tx = puntero.x - 130 + (i%8)*28;
+            p.ty = puntero.y + (Math.floor(i/8)-4)*18;
+            p.vx += (p.tx - p.x) * 0.006;
+            p.vy += (p.ty - p.y) * 0.006;
+            if (puntero.velocidad > 0.15 && puntero.velocidad < 1.3) progresoCalma += 0.006;
+            if (progresoCalma > 1.1) formarPalabra();
+          }
+        } else if (modo === 'acompaname') {
+          if (puntero.activo) {
+            p.tx = puntero.x + 100 + (i%6)*22;
+            p.ty = puntero.y + (Math.floor(i/6)-5)*17;
+            p.vx += (p.tx - p.x) * 0.008;
+            p.vy += (p.ty - p.y) * 0.008;
+            if (quietoMs > 1800) formarPalabra();
+          }
+        } else if (modo === 'esperame') {
+          if (puntero.activo && puntero.velocidad < 0.65) {
+            const factor = 0.001 + (i % 9) * 0.00055;
+            p.vx += (puntero.x - p.x) * factor;
+            p.vy += (puntero.y - p.y) * factor;
+            progresoCalma += 0.0025;
+            if (progresoCalma > 1.2) formarPalabra();
+          } else if (puntero.activo) {
+            p.vx += (Math.random()-0.5)*1.8;
+          }
+        } else if (modo === 'acercate') {
+          const d = distancia(p.x, p.y, puntero.x, puntero.y);
+          if (puntero.activo && puntero.velocidad > 1.0 && d < 230) {
+            p.vx += ((p.x - puntero.x) / Math.max(d,1)) * 2.8;
+            p.vy += ((p.y - puntero.y) / Math.max(d,1)) * 2.8;
+          } else if (puntero.activo && puntero.velocidad < 0.45) {
+            p.vx += (puntero.x - p.x) * 0.0025;
+            p.vy += (puntero.y - p.y) * 0.0025;
+            progresoCalma += 0.004;
+            if (progresoCalma > 1.1) formarPalabra();
+          }
+        } else if (modo === 'soloAsi') {
+          p.vx += (Math.random()-0.5) * Math.max(0.08, 1.4 - progresoCalma);
+          p.vy += (Math.random()-0.5) * Math.max(0.08, 1.4 - progresoCalma);
+          if (puntero.activo && puntero.velocidad < 0.7) progresoCalma += 0.009;
+          if (progresoCalma > 1.25) formarPalabra();
+        } else if (modo === 'quiereme') {
+          if (puntero.activo && distancia(puntero.x, puntero.y, innerWidth/2, innerHeight/2) < 160 && quietoMs > 1200) {
+            const ang = i * 0.45;
+            p.tx = innerWidth/2 + Math.cos(ang)*95;
+            p.ty = innerHeight/2 + Math.sin(ang)*68;
+            p.vx += (p.tx - p.x) * 0.007;
+            p.vy += (p.ty - p.y) * 0.007;
+            if (quietoMs > 3300) formarPalabra();
+          }
+        }
+      });
+    }
+
+    function animar() {
+      animando = true;
+      comportamientoPagina();
+
+      const progresoNoche = paginaActual / (paginas.length - 1);
+
+      objetos.forEach((p, i) => {
+        const hue = 38 + progresoNoche * 180 + Math.sin(i * 1.7) * 18;
+        const sat = 6 + progresoNoche * 62;
+        const light = 97 - progresoNoche * 30;
+        p.el.style.background = `hsl(${hue}, ${sat}%, ${light}%)`;
+        if (progresoNoche < 0.38) {
+          p.el.style.boxShadow = `inset -3px -3px 6px rgba(255,255,255,0.96), inset 3px 3px 7px rgba(0,0,0,0.07), 3px 5px 10px rgba(0,0,0,0.08)`;
+        } else if (progresoNoche < 0.72) {
+          p.el.style.boxShadow = `0 0 4px hsla(${hue},70%,82%,0.45), 0 0 10px hsla(${hue},70%,70%,0.25)`;
+        } else {
+          const brillo = palabraFormada ? 0.48 : 0.72;
+          const halo1 = palabraFormada ? 5 : 8;
+          const halo2 = palabraFormada ? 11 : 18;
+          const halo3 = palabraFormada ? 18 : 28;
+          p.el.style.boxShadow = `0 0 ${halo1}px hsla(${hue},100%,82%,${brillo}), 0 0 ${halo2}px hsla(${hue},100%,68%,0.28), 0 0 ${halo3}px hsla(${hue},100%,58%,0.16)`;
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= palabraFormada ? 0.88 : 0.94;
+        p.vy *= palabraFormada ? 0.88 : 0.94;
+        if (p.x < 12 || p.x > innerWidth-12) p.vx *= -0.7;
+        if (p.y < 12 || p.y > innerHeight-12) p.vy *= -0.7;
+        p.x = Math.max(12, Math.min(innerWidth-12, p.x));
+        p.y = Math.max(12, Math.min(innerHeight-12, p.y));
+        const tamBase = palabraFormada
+          ? Math.max(6, 14 - progresoNoche * 7)
+          : Math.max(8, 18 - progresoNoche * 8);
+        p.el.style.width = `${tamBase}px`;
+        p.el.style.height = `${tamBase}px`;
+        const respirar = palabraFormada ? 1 + Math.sin(Date.now()/600 + i)*0.018 : 1;
+        p.el.style.left = `${p.x}px`;
+        p.el.style.top = `${p.y}px`;
+        p.el.style.transform = `translate(-50%, -50%) scale(${respirar})`;
+      });
+      requestAnimationFrame(animar);
+    }
+
+    function ruidoPortada() {
+      if (panelInicio.style.display === 'none' || portadaCalmada) return;
+      if (audioContext) {
+        sonido('portada', 520 + Math.random()*720, 0.09);
+        if (Math.random() > 0.58) sonido('portada', 180 + Math.random()*340, 0.12);
+      }
+      setTimeout(ruidoPortada, 38 + Math.random()*62);
+    }
+
+    function calmarPortada() {
+      portadaCalmada = true;
+      braillePortada.classList.add('visible');
+      palabraPortada.classList.add('visible');
+      const pista = document.getElementById('pistaSopla');
+      if (pista) pista.style.opacity = '0';
+
+      const metas = puntosBrailleDePalabra('escuchame');
+      const gotas = document.querySelectorAll('.nieve');
+      gotas.forEach((g, i) => {
+        const m = metas[i % metas.length];
+        g.style.transition = 'all 3.4s ease';
+        g.style.animation = 'none';
+        g.style.left = `${(m.x / innerWidth) * 100}%`;
+        g.style.top = `${(m.y / innerHeight) * 100}%`;
+        g.style.opacity = i < metas.length ? '0.95' : '0.10';
+        g.style.width = i < metas.length ? '16px' : '4px';
+        g.style.height = i < metas.length ? '16px' : '4px';
+      });
+
+      sonido('soplo', 120, 2.2);
+    }
+
+    btnIniciar.addEventListener('click', async () => {
+      iniciarAudio();
+      ruidoPortada();
+      await activarMicrofono();
+      panelInicio.style.display = 'none';
+      cargarPagina(0);
+      if (!animando) animar();
+    });
+
+    window.addEventListener('pointerdown', e => {
+      iniciarAudio();
+      ruidoPortada();
+      puntero.activo = true;
+      puntero.x = e.clientX; puntero.y = e.clientY;
+      puntero.ultimoX = e.clientX; puntero.ultimoY = e.clientY;
+      puntero.quietoDesde = Date.now();
+      puntero.velocidad = 0;
+    });
+
+    window.addEventListener('pointermove', e => {
+      const dx = e.clientX - puntero.ultimoX;
+      const dy = e.clientY - puntero.ultimoY;
+      puntero.velocidad = Math.hypot(dx,dy) / 16;
+      if (Math.hypot(dx,dy) > 4) puntero.quietoDesde = Date.now();
+      puntero.x = e.clientX; puntero.y = e.clientY;
+      puntero.ultimoX = e.clientX; puntero.ultimoY = e.clientY;
+    });
+
+    window.addEventListener('pointerup', () => {
+      puntero.activo = false;
+      puntero.velocidad = 0;
+    });
+
+    window.addEventListener('deviceorientation', e => {
+      orientacion.beta = e.beta || 0;
+      orientacion.gamma = e.gamma || 0;
+
+      if (orientacion.gamma > 24) siguientePagina();
+      if (orientacion.gamma < -24) paginaAnterior();
+
+      if (paginas[paginaActual]?.modo === 'caminemos') {
+        objetos.forEach((p, i) => {
+          p.vx += orientacion.gamma * 0.002;
+          p.vy += orientacion.beta * 0.001;
+        });
+      }
+
+      if (paginas[paginaActual]?.modo === 'soloAsi') {
+        progresoCalma += Math.abs(orientacion.gamma) * 0.00012;
+      }
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') siguientePagina();
+      if (e.key === 'ArrowLeft') paginaAnterior();
+      if (e.key === ' ') formarPalabra();
+      if (e.key.toLowerCase() === 's') calmarPortada();
+    });
+
+    window.addEventListener('resize', () => cargarPagina(paginaActual));
+
+    crearLluviaPortada();
+    ruidoPortada();
+  </script>
+</body>
+</html>
